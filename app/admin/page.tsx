@@ -14,7 +14,7 @@ export default async function AdminPage() {
   return (
     <div className="grid">
       <div>
-        <NewOrderForm />
+        <OrderFormNew />
         <div className="card">
           <h2>Ordini</h2>
           <OrderList orders={orders || []} />
