@@ -1,5 +1,5 @@
 import { serverSupabase } from "@/lib/supabase-server";
-import NewOrderForm from "@/components/NewOrderForm";
+import OrderFormNew from "@/components/OrderFormNew";
 import OrderList from "@/components/OrderList";
 
 export const dynamic = "force-dynamic";
