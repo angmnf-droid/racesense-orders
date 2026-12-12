@@ -1,62 +1,38 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { serverSupabase } from "@/lib/supabase-server";
+import { notifyClient } from "@/lib/email";
 
-export async function GET() {
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  const { status } = await req.json();
   const sb = serverSupabase();
   const { data, error } = await sb
     .from("orders")
-    .select("id, order_number, customer_name, product, status, created_at")
-    .order("created_at", { ascending: false });
+    .update({ status })
+    .eq("id", params.id)
+    .select("order_number, customer_email")
+    .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data);
+  await notifyClient(
+    data.customer_email,
+    `Ordine ${data.order_number} aggiornato`,
+    `Nuovo stato: ${status}`
+  );
+  return NextResponse.json({ ok: true });
 }
 
-export async function POST(req: Request) {
-  const body = await req.json();
-  const {
-    order_number,
-    client_token,
-    customer_name,
-    customer_phone,
-    customer_email,
-    product,
-    request_notes,
-  } = body;
-
-  if (!order_number || !client_token || !customer_name) {
-    return NextResponse.json(
-      { error: "numero, PIN e nome obbligatori" },
-      { status: 400 }
-    );
-  }
-
+export async function DELETE(_: Request, { params }: { params: { id: string } }) {
   const sb = serverSupabase();
   const { data, error } = await sb
     .from("orders")
-    .insert({
-      order_number,
-      client_token,
-      customer_name,
-      customer_phone,
-      customer_email,
-      product,
-      request_notes,
-    })
-    .select()
-    .single();
-
+    .delete()
+    .eq("id", params.id)
+    .select("id");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  const token = crypto.randomUUID().replace(/-/g, "");
-  await sb.from("access_tokens").insert({
-    token,
-    order_id: data.id,
-    expires_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
-  });
-
-  const base = process.env.NEXT_PUBLIC_BASE_URL || "";
-  const access_link = `${base}/ordine/accesso?t=${token}`;
-
-  return NextResponse.json({ ...data, access_link });
+  if (!data || data.length === 0) {
+    return NextResponse.json(
+      { error: "Nessuna riga eliminata: permesso mancante o ordine inesistente" },
+      { status: 409 }
+    );
+  }
+  return NextResponse.json({ ok: true });
 }
