@@ -1,5 +1,5 @@
 import { serverSupabase } from "@/lib/supabase-server";
-import NewOrderForm from "@/components/NewOrderForm";
+import OrderFormNew from "@/components/OrderFormNew";
 import OrderList from "@/components/OrderList";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function AdminPage() {
   return (
     <div className="grid">
       <div>
-        <NewOrderForm />
+        <OrderFormNew />
         <div className="card">
           <h2>Ordini</h2>
           <OrderList orders={orders || []} />
